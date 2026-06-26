@@ -78,10 +78,10 @@ class AreaDB:
 
 
 class Step:
-    __slots__ = ("text", "enter_area", "subs", "act", "kind", "copy_text", "is_gem")
+    __slots__ = ("text", "enter_area", "subs", "act", "kind", "copy_text", "is_gem", "rich_parts")
 
     def __init__(self, text, enter_area=None, act=None, kind="fragment",
-                 copy_text=None, is_gem=False):
+                 copy_text=None, is_gem=False, rich_parts=None):
         self.text = text
         self.enter_area = enter_area
         self.subs = []
@@ -89,73 +89,76 @@ class Step:
         self.kind = kind
         self.copy_text = copy_text     # vendor search string, if any
         self.is_gem = is_gem
+        # list of (text, tag) for per-part coloring; tag in {None,"zone","kill","quest","gem"}
+        self.rich_parts = rich_parts if rich_parts is not None else [(text, None)]
 
 
 def _render_part(part, areas: AreaDB):
-    """Return (text, enter_area_or_None, copy_text_or_None) for a single part."""
+    """Return (text, enter_area_or_None, copy_text_or_None, color_tag_or_None)."""
     if isinstance(part, str):
-        return part, None, None
+        return part, None, None, None
     t = part.get("type")
     if t == "enter":
         aid = part["areaId"]
-        return areas.name(aid), aid, None
+        return areas.name(aid), aid, None, "zone"
     if t == "kill":
-        return part["value"], None, None
+        return part["value"], None, None, "kill"
     if t == "arena":
-        return part["value"], None, None
+        return part["value"], None, None, "kill"
     if t == "area":
-        return areas.name(part["areaId"]), None, None
+        return areas.name(part["areaId"]), None, None, "zone"
     if t == "quest":
         qn = areas.quest_name(part.get("questId", ""))
-        return qn if qn else "quest", None, None
+        return qn if qn else "quest", None, None, "quest"
     if t == "quest_text":
-        return part["value"], None, None
+        return part["value"], None, None, "qtext"
     if t == "generic":
-        return part["value"], None, None
+        return part["value"], None, None, None
     if t == "trial":
-        return "Trial of Ascendancy", None, None
+        return "Trial of Ascendancy", None, None, "qtext"
     if t == "ascend":
         v = part.get("version", "")
-        return f"Ascend ({v})" if v else "Ascend", None, None
+        return f"Ascend ({v})" if v else "Ascend", None, None, "quest"
     if t == "dir":
-        return DIR_NAMES.get(part.get("dirIndex"), "?"), None, None
+        return DIR_NAMES.get(part.get("dirIndex"), "?"), None, None, None
     if t == "waypoint":
-        return "waypoint", None, None
+        return "waypoint", None, None, "wp"
     if t == "waypoint_get":
-        return "waypoint", None, None
+        return "waypoint", None, None, "wp"
     if t == "waypoint_use":
         dst = areas.name(part.get("dstAreaId", ""))
-        return f"WP → {dst}", None, None
+        return f"WP → {dst}", None, None, "wp"
     if t == "portal_set":
-        return "place portal", None, None
+        return "place portal", None, None, "wp"
     if t == "portal_use":
         dst = areas.name(part.get("dstAreaId", ""))
-        return f"take portal → {dst}" if dst else "take portal", None, None
+        return f"take portal → {dst}" if dst else "take portal", None, None, "wp"
     if t == "logout":
-        return "logout", None, None
+        return "logout", None, None, None
     if t == "crafting":
         rec = part.get("crafting_recipes") or []
-        return "recipe: " + ", ".join(rec) if rec else "crafting recipe", None, None
+        return "recipe: " + ", ".join(rec) if rec else "crafting recipe", None, None, None
     if t == "copy":
-        # vendor search string; surfaced separately, not inline
-        return "", None, part.get("text", "").strip()
-    return part.get("value", ""), None, None
+        return "", None, part.get("text", "").strip(), None
+    return part.get("value", ""), None, None, None
 
 
 def _render_fragment(frag, areas: AreaDB):
-    """Render a fragment_step dict into (text, enter_area, copy_text)."""
+    """Render a fragment_step dict into (text, enter_area, copy_text, rich_parts)."""
     enter_area = None
     copy_text = None
     out = []
+    rich_parts = []
     for p in frag.get("parts", []):
-        txt, ea, cp = _render_part(p, areas)
+        txt, ea, cp, tag = _render_part(p, areas)
         if ea:
             enter_area = ea
         if cp:
             copy_text = cp
         if txt:
             out.append(txt)
-    return "".join(out).strip(), enter_area, copy_text
+            rich_parts.append((txt, tag))
+    return "".join(out).strip(), enter_area, copy_text, rich_parts
 
 
 GEM_NOTE_NICE = True  # show the gem note text
@@ -171,13 +174,13 @@ def parse_export(export_data, areas: AreaDB, include_gems=True):
         for s in act_obj.get("steps", []):
             stype = s.get("type")
             if stype == "fragment_step":
-                text, ea, cp = _render_fragment(s, areas)
+                text, ea, cp, rp = _render_fragment(s, areas)
                 if not text and not ea and not cp:
                     continue
-                st = Step(text, enter_area=ea, act=act_name, copy_text=cp)
+                st = Step(text, enter_area=ea, act=act_name, copy_text=cp, rich_parts=rp)
                 # sub-steps
                 for sub in s.get("subSteps", []):
-                    sub_txt, _, _ = _render_fragment(sub, areas)
+                    sub_txt, _, _, _ = _render_fragment(sub, areas)
                     if sub_txt:
                         st.subs.append(sub_txt)
                 steps.append(st)
@@ -187,7 +190,6 @@ def parse_export(export_data, areas: AreaDB, include_gems=True):
                 g = s.get("requiredGem", {})
                 gem_id = g.get("id", "")
                 gem_name = gem_id.split("/")[-1] if gem_id else "Gem"
-                # strip the Metadata prefix junk -> readable-ish
                 gem_name = gem_name.replace("SkillGem", "").replace("SupportGem", "")
                 note = g.get("note", "")
                 rtype = s.get("rewardType", "")
@@ -196,7 +198,12 @@ def parse_export(export_data, areas: AreaDB, include_gems=True):
                     txt += f"  ({note})"
                 if rtype:
                     txt += f"  [{rtype}]"
-                st = Step(txt, act=act_name, kind="gem", is_gem=True)
+                rp = [("⟐ Gem: ", None), (gem_name, "gem")]
+                if note:
+                    rp.append((f"  ({note})", None))
+                if rtype:
+                    rp.append((f"  [{rtype}]", None))
+                st = Step(txt, act=act_name, kind="gem", is_gem=True, rich_parts=rp)
                 steps.append(st)
     return steps
 

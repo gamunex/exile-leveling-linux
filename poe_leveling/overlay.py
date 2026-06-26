@@ -23,6 +23,9 @@ import json
 import os
 import sys
 
+if "DISPLAY" not in os.environ:
+    os.environ["DISPLAY"] = ":0"
+
 import tkinter as tk
 from tkinter import font as tkfont
 
@@ -31,29 +34,28 @@ from guide_state import GuideState
 from client_watcher import ClientTxtWatcher, autodetect_client_txt
 
 
-# ---------------- palette ----------------
-# Subject: a leveling overlay that sits on top of a dark, gritty ARPG.
-# It must be legible over the game's busy art without stealing attention.
-# Choice: near-black translucent slab, a single warm "active" amber for the
-# current step (the one thing your eye should land on), muted slate for the
-# upcoming steps so they recede, and a cold cyan for zone names so "where to go"
-# is instantly scannable. Vendor strings get a faint green (they're a copyable
-# aside, not a navigation cue).
-BG          = "#0d0f12"
-FG_DIM      = "#6b7280"   # upcoming steps
-FG_SUB      = "#9aa0a8"   # sub-notes
-ACTIVE      = "#f2b552"   # current step (amber)
-ZONE        = "#7fd1e0"   # zone / "go here" cyan
-VENDOR      = "#8fcf9a"   # vendor search string
-GEM         = "#c9a6e0"   # gem reward
-HEADER      = "#52596a"   # act / progress label
-TRANSPARENT_KEY = "#010203"  # color used as transparent (X11 wm only)
+# ---------------- palette (heartofphos.github.io/exile-leveling) ----------------
+BG          = "#161616"   # primary background
+BG2         = "#222222"   # secondary / button background
+FG_DIM      = "#606060"   # upcoming steps
+FG_SUB      = "#808080"   # sub-notes / area level
+ACTIVE      = "#f5f5f5"   # current step base text
+ZONE        = "#ffcf91"   # area / zone names
+VENDOR      = "#8fcf9a"   # vendor search string (kept for copy_text)
+GEM_PINK    = "#e879a0"   # skill gem names (not in original, our addition)
+KILL_OG     = "#ff8c00"   # darkorange — enemy / boss names
+QUEST_GD    = "#ffd700"   # gold — quest names
+QTEXT_LI    = "#00ff00"   # lime — quest item text / trial
+WP_BLUE     = "#8ab3ff"   # waypoint / portal
+HEADER      = "#505050"   # act / progress label
+TRANSPARENT_KEY = "#010203"
 
 
 class Overlay:
-    def __init__(self, root, state: GuideState, opacity=0.9):
+    def __init__(self, root, state: GuideState, opacity=0.9, scale=1.0):
         self.root = root
         self.state = state
+        s = scale
 
         root.title("PoE Leveling")
         root.configure(bg=BG)
@@ -64,16 +66,16 @@ class Overlay:
         except tk.TclError:
             pass
 
-        # position: top-left-ish by default; remembered in config later
         root.geometry("+40+40")
 
-        # fonts
-        self.f_active = tkfont.Font(family="DejaVu Sans", size=15, weight="bold")
-        self.f_step   = tkfont.Font(family="DejaVu Sans", size=11)
-        self.f_sub    = tkfont.Font(family="DejaVu Sans", size=9, slant="italic")
-        self.f_head   = tkfont.Font(family="DejaVu Sans Mono", size=8)
+        # fonts — all scaled
+        self.f_active = tkfont.Font(family="DejaVu Sans", size=int(15*s), weight="bold")
+        self.f_step   = tkfont.Font(family="DejaVu Sans", size=int(11*s))
+        self.f_sub    = tkfont.Font(family="DejaVu Sans", size=int(9*s), slant="italic")
+        self.f_head   = tkfont.Font(family="DejaVu Sans Mono", size=int(8*s))
+        self._wrap    = int(360 * s)
 
-        self.frame = tk.Frame(root, bg=BG, padx=14, pady=10)
+        self.frame = tk.Frame(root, bg=BG, padx=int(14*s), pady=int(10*s))
         self.frame.pack(fill="both", expand=True)
 
         # header (act + progress)
@@ -83,13 +85,29 @@ class Overlay:
 
         # body holds dynamically-rebuilt step labels
         self.body = tk.Frame(self.frame, bg=BG)
-        self.body.pack(fill="both", expand=True, pady=(4, 2))
+        self.body.pack(fill="both", expand=True, pady=(int(4*s), int(2*s)))
 
-        # footer hint
-        self.footer = tk.Label(self.frame,
-                               text="→/Space next · ← prev · R reload · drag to move",
-                               bg=BG, fg=HEADER, font=self.f_head, anchor="w")
-        self.footer.pack(fill="x", anchor="w", pady=(4, 0))
+        # footer: skip + reset buttons
+        self.footer_frame = tk.Frame(self.frame, bg=BG)
+        self.footer_frame.pack(fill="x", anchor="w", pady=(int(4*s), 0))
+
+        btn_cfg = dict(bg=BG2, activebackground="#2e2e2e",
+                       relief="flat", bd=0, font=self.f_step,
+                       padx=int(8*s), pady=int(2*s), cursor="hand2")
+        self.btn_prev = tk.Button(self.footer_frame, text="◀", fg=FG_DIM,
+                                  activeforeground=ACTIVE,
+                                  command=lambda: self.state.prev(), **btn_cfg)
+        self.btn_prev.pack(side="left")
+        self.btn_next = tk.Button(self.footer_frame, text="▶", fg=FG_DIM,
+                                  activeforeground=ACTIVE,
+                                  command=lambda: self.state.next(), **btn_cfg)
+        self.btn_next.pack(side="left", padx=(int(2*s), 0))
+        self.btn_sync = tk.Button(self.footer_frame, text="⟳", fg=FG_DIM,
+                                  activeforeground=ACTIVE,
+                                  command=lambda: self._sync(), **btn_cfg)
+        self.btn_sync.pack(side="left", padx=(int(2*s), 0))
+        tk.Label(self.footer_frame, text="  R reload · drag",
+                 bg=BG, fg=HEADER, font=self.f_head, anchor="w").pack(side="left")
 
         # dragging
         root.bind("<Button-1>", self._start_move)
@@ -103,6 +121,7 @@ class Overlay:
 
         self.state.subscribe(lambda s: self.root.after(0, self.render))
         self._reload_cb = None
+        self._sync_cb   = None
         self.render()
 
     # ---- window move ----
@@ -124,7 +143,34 @@ class Overlay:
         if self._reload_cb:
             self._reload_cb()
 
+    def set_sync_cb(self, cb):
+        self._sync_cb = cb
+
+    def _sync(self):
+        if self._sync_cb:
+            self._sync_cb()
+
     # ---- rendering ----
+    def _render_rich_step(self, step, base_fg, fnt):
+        """Render current step with per-part coloring via tk.Text."""
+        char_width = max(20, int(36 * (self._wrap / 360)))
+        rough_h = max(1, -(-len(step.text) // char_width))
+        w = tk.Text(self.body, bg=BG, fg=base_fg, font=fnt,
+                    relief="flat", bd=0, highlightthickness=0,
+                    wrap="word", width=char_width, height=rough_h,
+                    cursor="arrow", exportselection=False,
+                    selectbackground=BG, inactiveselectbackground=BG)
+        w.tag_config("zone",  foreground=ZONE)
+        w.tag_config("kill",  foreground=KILL_OG)
+        w.tag_config("quest", foreground=QUEST_GD)
+        w.tag_config("qtext", foreground=QTEXT_LI)
+        w.tag_config("wp",    foreground=WP_BLUE)
+        w.tag_config("gem",   foreground=GEM_PINK)
+        for text, tag in step.rich_parts:
+            w.insert("end", text, (tag,) if tag else ())
+        w.config(state="disabled")
+        w.pack(fill="x", anchor="w")
+
     def render(self):
         for w in self.body.winfo_children():
             w.destroy()
@@ -134,31 +180,27 @@ class Overlay:
         n, total = self.state.progress()
         self.header.config(text=f"{act}    {n}/{total}")
 
-        for offset, step in self.state.window(before=0, after=5):
+        for offset, step in self.state.window(before=0, after=1):
             is_current = offset == 0
             fg = ACTIVE if is_current else FG_DIM
             fnt = self.f_active if is_current else self.f_step
 
-            # zone-enter steps get a leading marker + cyan zone tint when current
-            text = step.text
-            row = tk.Label(self.body, text=text, bg=BG,
-                           fg=(ZONE if (is_current and step.enter_area) else fg),
-                           font=fnt, anchor="w", justify="left", wraplength=360)
-            row.pack(fill="x", anchor="w")
+            if is_current:
+                self._render_rich_step(step, fg, fnt)
+            else:
+                tk.Label(self.body, text=step.text, bg=BG, fg=fg,
+                         font=fnt, anchor="w", justify="left",
+                         wraplength=self._wrap).pack(fill="x", anchor="w")
 
             if is_current:
-                # vendor search string
                 if step.copy_text:
-                    v = tk.Label(self.body, text=f"⧉  {step.copy_text}", bg=BG,
-                                 fg=VENDOR, font=self.f_sub, anchor="w",
-                                 justify="left", wraplength=360)
-                    v.pack(fill="x", anchor="w")
-                # sub-notes
+                    tk.Label(self.body, text=f"⧉  {step.copy_text}", bg=BG,
+                             fg=VENDOR, font=self.f_sub, anchor="w",
+                             justify="left", wraplength=self._wrap).pack(fill="x", anchor="w")
                 for sub in step.subs:
-                    s = tk.Label(self.body, text=f"·  {sub}", bg=BG, fg=FG_SUB,
-                                 font=self.f_sub, anchor="w", justify="left",
-                                 wraplength=360)
-                    s.pack(fill="x", anchor="w")
+                    tk.Label(self.body, text=f"·  {sub}", bg=BG, fg=FG_SUB,
+                             font=self.f_sub, anchor="w", justify="left",
+                             wraplength=self._wrap).pack(fill="x", anchor="w")
 
 
 def build_state(guide_path, areas_path, include_gems):
@@ -182,6 +224,8 @@ def main():
     ap.add_argument("--client", help="path to Client.txt (auto-detected if omitted)")
     ap.add_argument("--no-gems", action="store_true", help="hide gem reward steps")
     ap.add_argument("--opacity", type=float, default=0.9)
+    ap.add_argument("--scale", type=float, default=0.75,
+                    help="UI scale factor, e.g. 0.5 for half-size (default 0.75)")
     args = ap.parse_args()
 
     areas_path = find_areas(args.areas)
@@ -200,7 +244,7 @@ def main():
               "(use arrow keys). Pass --client to enable auto-advance.")
 
     root = tk.Tk()
-    overlay = Overlay(root, state, opacity=args.opacity)
+    overlay = Overlay(root, state, opacity=args.opacity, scale=args.scale)
 
     def do_reload():
         try:
@@ -220,9 +264,20 @@ def main():
         # area arrivals come from a background thread; marshal onto Tk loop
         watcher = ClientTxtWatcher(
             client,
-            on_area=lambda a: root.after(0, lambda: state.on_area(a)),
+            on_area=lambda a, aid: root.after(0, lambda a=a, aid=aid: state.on_area(a, aid)),
         )
         watcher.start()
+
+    def do_sync():
+        """Re-scan Client.txt and jump to current position from scratch."""
+        if not watcher:
+            return
+        name, aid = watcher._scan_last_area()
+        if name:
+            state.idx = 0          # reset so forward-only search covers whole guide
+            state.on_area(name, aid)
+
+    overlay.set_sync_cb(do_sync)
 
     try:
         root.mainloop()

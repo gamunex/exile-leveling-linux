@@ -53,23 +53,40 @@ class GuideState:
             self._notify()
 
     # ---- automated arrival ----
-    def on_area(self, area_name):
-        aids = self.area_db.ids_for_name(area_name)
-        if not aids:
-            return  # zone not recognized in our area DB; ignore
-        # Collect all enter-step indices for any areaId sharing this name
-        # (PoE reuses zone names across acts, e.g. "The Southern Forest").
-        candidates = []
-        for aid in aids:
-            candidates.extend(self._enter_index.get(aid, []))
+    def on_area(self, area_name, area_id=None):
+        """Advance to the next matching step. Forward-only — never jumps backward.
+
+        area_id (the internal PoE ID from "Generating level" lines) is used when
+        available for unambiguous lookup.  Falls back to name-based lookup when the
+        watcher couldn't pair a Generating-line with the You-have-entered line.
+        """
+        if area_id:
+            # Direct, unambiguous lookup — same approach as Exile-UI's vars.log.areaID
+            candidates = sorted(self._enter_index.get(area_id, []))
+        else:
+            # Fallback: name → ID (may be ambiguous for zones reused across acts)
+            aids = self.area_db.ids_for_name(area_name)
+            if not aids:
+                return
+            candidates = sorted(
+                i for aid in aids for i in self._enter_index.get(aid, [])
+            )
         if not candidates:
-            return  # zone name known but not part of this route; ignore
-        candidates.sort()
-        # prefer the first matching enter-step at or after current idx
+            return
+
+        # Forward-only: never jump backward.
+        # Revisiting an old zone (e.g. a town while in Act 5) is silently ignored.
         ahead = [i for i in candidates if i >= self.idx]
-        target = ahead[0] if ahead else candidates[-1]
-        if target != self.idx:
-            self.idx = target
+        if not ahead:
+            return
+        target = ahead[0]
+
+        # Advance PAST the enter-step (Exile-UI model):
+        # The enter-step ("➞ The Wetlands") is meant to be shown BEFORE arriving,
+        # as the upcoming destination.  Once you arrive, show what comes after it.
+        next_idx = min(target + 1, len(self.steps) - 1)
+        if next_idx != self.idx:
+            self.idx = next_idx
             self._notify()
 
     # ---- views ----
