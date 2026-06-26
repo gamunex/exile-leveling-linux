@@ -1,0 +1,14 @@
+# Persönliche Route (nicht ins Repo)
+my_route.json
+
+# Distributionsarchiv
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor
+.venv/
+*.egg-info/
