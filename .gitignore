@@ -12,3 +12,8 @@ __pycache__/
 # Editor
 .venv/
 *.egg-info/
+
+# Laufzeit-Zustand (Einstellungen, Fortschritt, Exporte, eigene Tree-Bilder)
+ini/
+exports/
+img/skill-tree*/
