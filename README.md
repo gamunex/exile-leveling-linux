@@ -8,14 +8,39 @@ Eingriff ins Spiel. Es liest nur PoEs `Client.txt` und zeichnet ein Overlay.
 
 Nur PoE 1 wird unterstützt (Steam/Proton).
 
+## Installation
+
+Voraussetzungen: **Python 3**, **Tk** und **Pillow**. Kein AutoHotkey, kein
+OCR, keine weiteren Python-Pakete (nur Standardbibliothek + Pillow).
+
+```bash
+# Arch / CachyOS
+sudo pacman -S tk python-pillow
+
+# Debian / Ubuntu
+sudo apt install python3-tk python3-pil
+
+# Fedora
+sudo dnf install python3-tkinter python3-pillow
+```
+
+Danach klonen und starten:
+
+```bash
+git clone https://github.com/gamunex/exile-leveling-linux.git
+cd exile-leveling-linux
+./start.sh
+```
+
+Getestet unter X11/KWin (CachyOS). Always-on-top funktioniert zuverlässig,
+wenn PoE im Fenster-/Borderless-Modus läuft (siehe Grenzen unten).
+
 ## Start
 
 ```bash
 ./start.sh                # findet Client.txt automatisch (Steam-Standardpfade)
 ./start.sh --client /pfad/zu/Client.txt
 ```
-
-Einzige Abhängigkeiten: `tk` und `python-pillow` (Arch: `sudo pacman -S tk python-pillow`).
 
 ## Was es kann (1:1 aus Exile-UI portiert)
 
@@ -66,3 +91,10 @@ Einzige Abhängigkeiten: `tk` und `python-pillow` (Arch: `sudo pacman -S tk pyth
 - Keine globalen Hotkeys (F3/F4): Bedienung per Maus am Overlay.
 - Always-on-top über dem Spiel funktioniert zuverlässig, wenn PoE im
   Fenster-/Borderless-Modus läuft (unter X11/KWin getestet).
+
+## Lizenz
+
+MIT (siehe `LICENSE`). Dieses Projekt ist ein Port des Act-Trackers aus
+[Lailloken/Exile-UI](https://github.com/Lailloken/Exile-UI) (ebenfalls MIT);
+gebündelte Daten und Grafiken stammen von dort — Originalhinweis in
+`LICENSE-Exile-UI.md`.
