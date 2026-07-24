@@ -21,6 +21,16 @@ from .logwatch import parse_lines
 BG = "#000000"
 FONT_CANDIDATES = ["Fontin SmallCaps", "Fontin-SmallCaps", "DejaVu Sans"]
 
+_HEX_RE = re.compile(r"^[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
+
+
+def tk_color(color):
+    """Hex-Werte (fff/ffffff) bekommen '#', Namensfarben (aqua) bleiben roh.
+    Original (AHK/GDI) akzeptiert beides; Tk unterscheidet."""
+    if color and _HEX_RE.match(color):
+        return "#" + color
+    return color or "#FFFFFF"
+
 
 def pick_font(root, size):
     import tkinter.font as tkfont
@@ -149,7 +159,7 @@ class OverlayUI:
                         lbl.pack(side="left", padx=1)
                     continue
                 font = self.font_hint if seg["hint"] else self.font
-                lbl = tk.Label(row, text=seg["text"], fg="#" + seg["color"],
+                lbl = tk.Label(row, text=seg["text"], fg=tk_color(seg["color"]),
                                bg=BG, bd=0, font=font)
                 lbl.pack(side="left")
                 if seg.get("hint_img"):
