@@ -1,0 +1,12 @@
+[settings]
+x-coordinate=100
+y-coordinate=100
+enable timer=1
+hideout pause=0
+enable fading=0
+fade-time=5000
+show on hover=1
+enable level recommendations=0
+autotrack=0
+font-size=11
+transparency=5

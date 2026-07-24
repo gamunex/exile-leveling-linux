@@ -1,0 +1,16 @@
+; Beispiel-/Vorlagendatei. Beim ersten Start wird ini/leveling guide.ini
+; automatisch erzeugt. Der komplette [guide]-Block (act1..act10) wird dabei aus
+; dem gebuendelten Default-Guide befuellt
+; (exile_leveling/data/[leveltracker] default guide.json) und ist hier deshalb
+; bewusst weggelassen. Relevant sind die Konfig- und Fortschritts-Sektionen:
+
+[info]
+custom=0
+leaguestart=0
+optionals=1
+gems=1
+gems_all=0
+bandit=none
+
+[progress]
+pages=1
