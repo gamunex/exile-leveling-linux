@@ -1,8 +1,8 @@
-"""INI-Handling kompatibel zum AHK-Original (IniRead/IniWrite/IniBatchRead).
+"""INI handling compatible with the AHK original (IniRead/IniWrite/IniBatchRead).
 
-Dateien liegen wie im Original unter ini/:
-  ini/leveling tracker.ini   – Settings, current run<profile>
-  ini/leveling guide<profile>.ini – Info, Guide (act1..act10), Progress, PoB, Tracker - *
+Files live under ini/ just like in the original:
+  ini/leveling tracker.ini   - settings, current run<profile>
+  ini/leveling guide<profile>.ini - Info, Guide (act1..act10), Progress, PoB, Tracker - *
 """
 
 import os
@@ -20,13 +20,13 @@ def _unquote(value):
 
 
 class Ini:
-    """Einfache case-insensitive INI-Datei mit Erhalt der Original-Keys."""
+    """Simple case-insensitive INI file that preserves the original keys."""
 
     def __init__(self, path):
         self.path = Path(path)
         self.sections = {}   # lower-section -> {lower-key: value}
-        self._names = {}     # lower-section -> Original-Sectionname
-        self._keynames = {}  # (lsec, lkey) -> Original-Keyname
+        self._names = {}     # lower-section -> original section name
+        self._keynames = {}  # (lsec, lkey) -> original key name
         self.load()
 
     def load(self):
@@ -108,7 +108,7 @@ class Ini:
 
 
 def blank(value):
-    """AHK Blank(): leer oder None."""
+    """AHK Blank(): empty or None."""
     return value is None or str(value) == ""
 
 

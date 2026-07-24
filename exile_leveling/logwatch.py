@@ -1,12 +1,12 @@
-"""Port von Init_log() / Log_Parse() / Log_Loop() (leveling-relevanter Teil).
+"""Port of Init_log() / Log_Parse() / Log_Loop() (leveling-relevant part).
 
-Liest PoEs Client.txt per Polling (kein inotify: unzuverlässig unter
-Wine/Proton) und extrahiert exakt dieselben Ereignisse wie das Original:
+Reads PoE's Client.txt via polling (no inotify: unreliable under
+Wine/Proton) and extracts exactly the same events as the original:
 
-  Generating level <lvl> area "<areaID>" with seed <seed>   -> Zonenwechsel
-  " connected to " + ".login." bzw. "*****"                 -> Login-Screen
-  "<Character> (<Class>) is now level <N>"                  -> Level-Up
-  "is a level # in the"                                     -> /whois-Antwort
+  Generating level <lvl> area "<areaID>" with seed <seed>   -> zone change
+  " connected to " + ".login." or "*****"                   -> login screen
+  "<Character> (<Class>) is now level <N>"                  -> level-up
+  "is a level # in the"                                     -> /whois response
 """
 
 import re
@@ -17,7 +17,7 @@ from . import lang
 
 
 class LogState:
-    """Entspricht vars.log im Original."""
+    """Corresponds to vars.log in the original."""
 
     def __init__(self):
         self.areaID = ""
@@ -31,7 +31,7 @@ class LogState:
 
 
 def parse_character_info(line, character="", any_character=False):
-    """Port von Log_CharacterInfo(): [level, class, character] oder None."""
+    """Port of Log_CharacterInfo(): [level, class, character] or None."""
     if lang.LOG_LEVEL in line.lower():
         parse = line[line.rfind(":") + 1:]
         level = "".join(c for c in parse if c.isdigit())
@@ -61,7 +61,7 @@ def parse_character_info(line, character="", any_character=False):
 
 
 class Events:
-    """Ein Batch geparster Log-Zeilen (Rückgabe von parse_lines)."""
+    """A batch of parsed log lines (return value of parse_lines)."""
 
     def __init__(self):
         self.areaID = None
@@ -75,7 +75,7 @@ class Events:
 
 
 def parse_lines(lines, db, character="", autotrack=False, current_area=""):
-    """Port von Log_Parse() (leveling-Teil)."""
+    """Port of Log_Parse() (leveling part)."""
     ev = Events()
     for line in lines:
         if not line.strip():
@@ -106,7 +106,7 @@ def parse_lines(lines, db, character="", autotrack=False, current_area=""):
 
 
 class ClientTxtWatcher(threading.Thread):
-    """Pollt Client.txt (Größe), liefert neue Zeilen an callback(list[str])."""
+    """Polls Client.txt (size), delivers new lines to callback(list[str])."""
 
     def __init__(self, path, callback, interval=0.5):
         super().__init__(daemon=True)
@@ -117,7 +117,7 @@ class ClientTxtWatcher(threading.Thread):
         self._pos = None
 
     def initial_scan(self, db, character=""):
-        """Port von Init_log(): letzten Zonenwechsel + Charakter-Level finden."""
+        """Port of Init_log(): find the last zone change + character level."""
         ev = Events()
         try:
             with open(self.path, "rb") as f:
@@ -131,8 +131,8 @@ class ClientTxtWatcher(threading.Thread):
             self._pos = 0
             return ev
         lines = data.splitlines()
-        # letzter "Generating level"-Eintrag (Original: drittletzter Chunk-Fund,
-        # effektiv der jüngste Zustand nach dem Parsen aller folgenden Zeilen)
+        # last "Generating level" entry (original: third-to-last chunk match,
+        # effectively the most recent state after parsing all following lines)
         idx = 0
         for i, line in enumerate(lines):
             if "Generating level " in line:
@@ -156,7 +156,7 @@ class ClientTxtWatcher(threading.Thread):
                     size = f.tell()
                     if self._pos is None:
                         self._pos = size
-                    if size < self._pos:      # Truncation (Spielneustart)
+                    if size < self._pos:      # truncation (game restart)
                         self._pos = 0
                     if size > self._pos:
                         f.seek(self._pos)

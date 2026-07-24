@@ -1,8 +1,8 @@
-"""Port von Leveltracker_PobImport(): PoB-Export-Code -> Guide-Daten.
+"""Port of Leveltracker_PobImport(): PoB export code -> guide data.
 
-Dekodiert den Path-of-Building-Code (Base64 + zlib), extrahiert Klasse,
-Aszendenzen, Bandit, Skillsets (Gem-Gruppen) und Skilltrees (inkl.
-Masteries) und schreibt sie in die Guide-INI — exakt wie das Original.
+Decodes the Path-of-Building code (Base64 + zlib), extracts class,
+ascendancies, bandit, Skillsets (gem groups) and skilltrees (incl.
+Masteries) and writes them into the guide INI — exactly like the original.
 """
 
 import base64
@@ -40,7 +40,7 @@ def fetch_pobbin(url):
 
 
 def _remove_pob_tags(string):
-    """Leveltracker_PobRemoveTags(): ^x-Farbcodes und &…;-Entities entfernen."""
+    """Leveltracker_PobRemoveTags(): remove ^x color codes and &…; entities."""
     string = re.sub(r"\^x[0-9a-fA-F]{6}", "", string)
     string = re.sub(r"\^\d", "", string)
     string = re.sub(r"&[^;]{0,5};", "", string)
@@ -48,7 +48,7 @@ def _remove_pob_tags(string):
 
 
 def import_pob(xml_text, profile, db, leaguestart=False):
-    """Gibt das PoB-Objekt zurück und schreibt es in die INIs (wie das Original)."""
+    """Returns the PoB object and writes it into the INIs (like the original)."""
     root = ET.fromstring(xml_text)
     if root.tag != "PathOfBuilding":
         return None
@@ -75,7 +75,7 @@ def import_pob(xml_text, profile, db, leaguestart=False):
         if nodes_attr:
             nodes = nodes_attr.split(",")
         else:
-            url_el = spec.find("URL")  # ältere PoB-Versionen: nur URL, überspringen
+            url_el = spec.find("URL")  # older PoB versions: only URL, skip
             nodes = []
             _ = url_el
         if not version or version not in db.trees_supported:
@@ -84,7 +84,7 @@ def import_pob(xml_text, profile, db, leaguestart=False):
         if not tree_db:
             continue
 
-        # Filler-Trees ohne allozierte Nicht-Start-Nodes überspringen
+        # Skip filler trees without allocated non-start nodes
         count = 0
         for node in nodes:
             obj = tree_db["nodes"].get(node)
@@ -113,7 +113,7 @@ def import_pob(xml_text, profile, db, leaguestart=False):
     if trees0 and len(trees0[0]["nodes"]) > len(trees0[-1]["nodes"]):
         trees = list(reversed(trees0))
 
-    # ---- Skillsets / Gem-Gruppen ----
+    # ---- Skillsets / gem groups ----
     skills_el = root.find("Skills")
     skillsets = (skills_el.findall("SkillSet") if skills_el is not None else [])
     if not skillsets and skills_el is not None:
@@ -161,7 +161,7 @@ def import_pob(xml_text, profile, db, leaguestart=False):
     obj = {"class": cls, "ascendancies": ascendancies, "bandit": bandit,
            "gems": skillsets_final, "trees": trees, "active tree": 1, "vendors": ""}
 
-    # ---- INIs schreiben ----
+    # ---- Write INIs ----
     gini = config.guide_ini(profile)
     gini.set("info", "bandit", bandit or "none")
 
@@ -169,7 +169,7 @@ def import_pob(xml_text, profile, db, leaguestart=False):
     for key in geartracker_gems:
         gini.set("Tracker - Gems", key, 1)
 
-    # Suchstring-Regexe für Lillys Gem-Shop (search-strings.ini)
+    # Search-string regexes for Lilly's gem shop (search-strings.ini)
     regex, regex_dump = "", []
     for array in searchstrings_gems:
         for o_gems in array:
@@ -194,7 +194,7 @@ def import_pob(xml_text, profile, db, leaguestart=False):
 
 
 def import_from_clipboard_text(text, profile, db):
-    """Leveltracker_Import(): PoB-Code, pobb.in-Link oder Guide-JSON."""
+    """Leveltracker_Import(): PoB code, pobb.in link or guide JSON."""
     text = text.strip()
     if " areaid" in text:
         pages = json.loads(text)

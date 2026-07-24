@@ -1,12 +1,12 @@
-"""Port der Guide-Engine aus modules/leveling tracker.ahk (PoE1-Pfad):
+"""Port of the guide engine from modules/leveling tracker.ahk (PoE1 path):
 
   Leveltracker_Load()          -> GuideEngine.load()
-  Leveltracker("condition", i) -> GuideEngine.condition1(i)   (1-basiert wie AHK)
+  Leveltracker("condition", i) -> GuideEngine.condition1(i)   (1-based like AHK)
   Leveltracker_Progress()      -> GuideEngine.refresh()
   Leveltracker("+"/"-")        -> advance()/back(), fast_forward(), back_hold()
   Leveltracker_Experience()    -> experience()
   Leveltracker_Timer()         -> Timer.tick()
-  Log_Loop (leveling-Teil)     -> on_log_events()
+  Log_Loop (leveling part)     -> on_log_events()
 """
 
 import copy
@@ -31,8 +31,8 @@ def page_lines(page):
 
 
 def has_val_partial(array, needle):
-    """LLK_HasVal(array, needle, 1): Index (1-basiert) des ersten Elements,
-    das needle enthält (case-insensitiv), sonst 0."""
+    """LLK_HasVal(array, needle, 1): index (1-based) of the first element
+    that contains needle (case-insensitive), else 0."""
     needle = needle.lower()
     for i, val in enumerate(array, start=1):
         if isinstance(val, str) and needle in val.lower():
@@ -51,7 +51,7 @@ LILLY_REGEX = "(" + "|".join(
 
 
 class Timer:
-    """Port von Leveltracker_Timer(): Act-Splits, Pause, CSV-Export."""
+    """Port of Leveltracker_Timer(): act splits, pause, CSV export."""
 
     def __init__(self, settings, log):
         self.settings = settings
@@ -61,7 +61,7 @@ class Timer:
         self.current_split0 = self.current_split
         self.current_act = 1
         self.total_time = 0
-        self.pause = -1  # -1 manuell pausiert / frisch, 0 läuft, 1 auto-pausiert
+        self.pause = -1  # -1 manually paused / fresh, 0 running, 1 auto-paused
         for i in range(1, 11):
             self.current_act = i
             if i not in settings.run_acts:
@@ -72,7 +72,7 @@ class Timer:
         return "current run" + self.settings.profile
 
     def toggle_pause(self):
-        """Linksklick auf Timer (Leveltracker_Timer("pause"))."""
+        """Left-click on timer (Leveltracker_Timer("pause"))."""
         if self.current_act == 11:
             return "run is over"
         if self.settings.pausetimer and "hideout" in self.log.areaID.lower():
@@ -102,13 +102,13 @@ class Timer:
         self.current_act, self.total_time, self.pause = 1, 0, -1
 
     def tick(self, db, overlay_exists=True):
-        """1x pro Sekunde. Rückgabe True, wenn ein Act-Wechsel stattfand."""
+        """Once per second. Returns True if an act change occurred."""
         if not self.settings.timer:
             return False
         area = self.log.areaID or ""
         if (overlay_exists and self.pause == 1 and self.current_act != 11
                 and (db.act_of_area(area) or "labyrinth" in area.lower())):
-            self.pause = 0  # Hideout verlassen -> weiterlaufen (wenn nicht manuell pausiert)
+            self.pause = 0  # left hideout -> keep running (unless manually paused)
         if not (overlay_exists and self.pause == 0):
             return False
 
@@ -156,7 +156,7 @@ class Timer:
 
 
 def write_default_guide(profile=""):
-    """Default-Guide (gebündelt) in die Guide-INI schreiben (Editor "load default")."""
+    """Write the default guide (bundled) into the guide INI (editor "load default")."""
     from .db import DATA_DIR
     with open(DATA_DIR / "[leveltracker] default guide.json", encoding="utf-8") as f:
         default = json.load(f)
@@ -169,7 +169,7 @@ def write_default_guide(profile=""):
 
 
 def import_guide_json(pages_by_act, profile=""):
-    """Leveltracker_Import(): Guide-JSON (10 Akte) in die INI schreiben."""
+    """Leveltracker_Import(): write guide JSON (10 acts) into the INI."""
     ini = config.guide_ini(profile)
     ini.delete("guide")
     for i in range(1, 11):
@@ -191,27 +191,27 @@ class GuideEngine:
         self.settings = settings
         self.log = LogState()
         self.timer = Timer(settings, self.log)
-        self.progress = 0          # Anzahl abgeschlossener Seiten (wie guide.progress)
-        self.import_ = []          # alle Seiten, aktweise flach (guide.import)
-        self.group1 = []           # Zeilen der aktuellen Seite (guide.group1)
+        self.progress = 0          # number of completed pages (like guide.progress)
+        self.import_ = []          # all pages, flattened per act (guide.import)
+        self.group1 = []           # lines of the current page (guide.group1)
         self.target_area = ""      # guide.target_area
-        self.gems = []             # guide.gems (verbleibende Belohnungs-/Kauf-Gems)
+        self.gems = []             # guide.gems (remaining reward/buy gems)
         self.gems_initial = []     # guide.gems_initial
-        self.gem_list = []         # guide.gemList (aktuelle Kaufliste der Seite)
+        self.gem_list = []         # guide.gemList (current buy list of the page)
         self.item_list = []        # guide.itemList
-        self.search_strings = []   # vars.leveltracker.string (Vendor-Regexe)
-        self.last_manual = 0.0     # vars.leveltracker.last_manual (Sekunden)
+        self.search_strings = []   # vars.leveltracker.string (vendor regexes)
+        self.last_manual = 0.0     # vars.leveltracker.last_manual (seconds)
         self.fast = False
         self.overlay_visible = True
-        self.on_redraw = lambda: None      # UI-Hook
+        self.on_redraw = lambda: None      # UI hook
         self.on_message = lambda msg, color="yellow": None
         self.on_hide = lambda: None
 
     # ------------------------------------------------------------------
-    # Leveltracker("condition", index) — index 1-basiert wie im Original
+    # Leveltracker("condition", index) — index 1-based like in the original
     def condition1(self, index1):
         if index1 < 1 or index1 > len(self.import_):
-            return True  # out of range -> AHK: leere condition -> 1
+            return True  # out of range -> AHK: empty condition -> 1
         page = self.import_[index1 - 1]
         condition = page.get("condition") if isinstance(page, dict) else None
         if not condition:
@@ -248,7 +248,7 @@ class GuideEngine:
                     pass
         self.import_ = copy.deepcopy(self.import_)
 
-        # ---- Gem-Listen aus PoB (alphabetische Iteration wie AHK-Objekte) ----
+        # ---- Gem lists from PoB (alphabetical iteration like AHK objects) ----
         gems_all = {}
         self.gems = ["quicksilver flask"] if leaguestart else []
         starter = self.settings.starter_gems()
@@ -285,7 +285,7 @@ class GuideEngine:
         gems_setting = self.settings.info["gems"]
         gems_all_setting = self.settings.info["gems_all"]
 
-        act = None  # persistiert wie im AHK-Funktionsscope
+        act = None  # persists like in the AHK function scope
         for i_page, a_page in enumerate(self.import_):
             if not self.condition1(i_page + 1):
                 continue
@@ -336,13 +336,13 @@ class GuideEngine:
                             self.gems[index] = ""
                             reward_available[quest] = 1
                             if gem == "quicksilver flask":
-                                continue      # weitere Belohnung derselben Quest erlaubt
-                            break             # AHK "Continue 2": nächste Quest
+                                continue      # further reward from the same quest allowed
+                            break             # AHK "Continue 2": next quest
                         else:
                             continue
                         continue
 
-            # ---- Vendor-Gems ("buy gem: X" einfügen) ----
+            # ---- Vendor gems (insert "buy gem: X") ----
             if quests_page and gems_setting:
                 stop_page = False
                 for index, gem in enumerate(self.gems):
@@ -376,10 +376,10 @@ class GuideEngine:
                                 re.search(r"\(hint\)|\(img:quest\)", new_group[last_quest_line], re.I):
                             last_quest_line += 1
                         new_group.insert(last_quest_line, "buy gem: " + gem)
-                        break  # AHK "Continue 2": nächster Gem
+                        break  # AHK "Continue 2": next gem
             self.gems = [g for g in self.gems if g]
 
-            # ---- Übrig gebliebene Quests: entfernen oder als (img:skip) markieren ----
+            # ---- Leftover quests: remove or mark as (img:skip) ----
             for index in range(len(new_group) - 1, -1, -1):
                 line = new_group[index]
                 quest_count = line.count("<")
@@ -471,7 +471,7 @@ class GuideEngine:
         config.guide_ini(self.settings.profile).set("progress", "pages", self.progress)
 
     # ------------------------------------------------------------------
-    # Leveltracker("+") — ein Schritt vor
+    # Leveltracker("+") — one step forward
     def advance(self):
         progress_check = self.progress + 1
         while not self.condition1(progress_check + 1):
@@ -493,14 +493,14 @@ class GuideEngine:
         self.last_manual = time.monotonic()
         return True
 
-    # Leveltracker("+") gehalten — Fast-Forward zur aktuellen Zone
+    # Leveltracker("+") held — fast-forward to the current zone
     def fast_forward(self):
         area = self.log.areaID
         area_check = area in self.db.areaIDs
         leaguestart = self.settings.info["leaguestart"]
         if area_check:
             area_check = False
-            target_area = None  # persistiert über Seiten (wie im Original)
+            target_area = None  # persists across pages (like in the original)
             for index, val in enumerate(self.import_, start=1):
                 if index <= self.progress or not self.condition1(index):
                     continue
@@ -530,12 +530,12 @@ class GuideEngine:
                 break
         self._write_progress()
         self.fast = False
-        # Original: Schonfrist absichtlich aufheben
+        # Original: deliberately cancel the grace period
         self.last_manual = time.monotonic() - 30.0
         self.refresh(True)
         return True
 
-    # Leveltracker("-") — ein Schritt zurück
+    # Leveltracker("-") — one step back
     def back(self):
         if not self.progress:
             self.on_message(lang.ENDREACHED)
@@ -551,7 +551,7 @@ class GuideEngine:
         self.last_manual = time.monotonic()
         return True
 
-    # Leveltracker("-") gehalten — Progress-Reset (Leveltracker_ProgressReset)
+    # Leveltracker("-") held — progress reset (Leveltracker_ProgressReset)
     def back_hold(self):
         config.guide_ini(self.settings.profile).set("progress", "pages", 0)
         if not self.settings.info["custom"]:
@@ -561,7 +561,7 @@ class GuideEngine:
         self.refresh(True)
 
     # ------------------------------------------------------------------
-    # Log_Loop (leveling-relevanter Teil)
+    # Log_Loop (leveling-relevant part)
     def on_log_events(self, ev):
         level0 = self.log.level
         redraw = False
@@ -571,7 +571,7 @@ class GuideEngine:
             if val is not None and val != "":
                 setattr(self.log, field, val)
         if ev.areaID:
-            self.log.areaname = ""  # Desync-Schutz wie im Original
+            self.log.areaname = ""  # desync protection like in the original
 
         if (ev.level is not None and level0 != ev.level) or \
                 (ev.areaID and ev.areaID != self.target_area):
@@ -585,7 +585,7 @@ class GuideEngine:
         if redraw:
             self.refresh()
 
-        # Auto-Advance beim Betreten der Zielzone (2s Schonfrist nach manuellem Blättern)
+        # Auto-advance on entering the target zone (2s grace period after manual paging)
         if (time.monotonic() >= self.last_manual + 2.0 and self.log.areaID and
                 self.log.areaID == self.target_area and not self.fast):
             self.target_area = ""
@@ -635,7 +635,7 @@ class GuideEngine:
         return text
 
     # ------------------------------------------------------------------
-    # Leveltracker_Strings(): Vendor-Suchstring-Regexe für Kauf-Listen
+    # Leveltracker_Strings(): vendor search-string regexes for buy lists
     def build_strings(self):
         strings, string = [], ""
         for val in self.item_list:

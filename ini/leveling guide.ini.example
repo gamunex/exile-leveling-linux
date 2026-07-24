@@ -1,8 +1,8 @@
-; Beispiel-/Vorlagendatei. Beim ersten Start wird ini/leveling guide.ini
-; automatisch erzeugt. Der komplette [guide]-Block (act1..act10) wird dabei aus
-; dem gebuendelten Default-Guide befuellt
-; (exile_leveling/data/[leveltracker] default guide.json) und ist hier deshalb
-; bewusst weggelassen. Relevant sind die Konfig- und Fortschritts-Sektionen:
+; Example/template file. On first start, ini/leveling guide.ini is created
+; automatically. The full [guide] block (act1..act10) is filled from the
+; bundled default guide (exile_leveling/data/[leveltracker] default guide.json)
+; and is therefore deliberately omitted here. The config and progress sections
+; are the relevant parts:
 
 [info]
 custom=0

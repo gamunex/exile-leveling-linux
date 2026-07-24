@@ -1,8 +1,8 @@
-"""Tkinter-Overlay: Port der Anzeige-Schicht (Leveltracker_PageDraw/_Progress-GUI,
-Controls, Fade, Hints, Timer-Leiste, Dialoge, PoB-Tree-Schematic).
+"""Tkinter overlay: port of the display layer (Leveltracker_PageDraw/_Progress GUI,
+controls, fade, hints, timer bar, dialogs, PoB tree schematic).
 
-AHK/GDI+ ist Windows-only — das Rendering läuft hier über Tkinter, die
-Darstellung (Farben, Icons, Aufbau) folgt dem Original so nah wie möglich.
+AHK/GDI+ is Windows-only — rendering here goes through Tkinter, the
+presentation (colors, icons, layout) follows the original as closely as possible.
 """
 
 import math
@@ -25,8 +25,8 @@ _HEX_RE = re.compile(r"^[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
 
 
 def tk_color(color):
-    """Hex-Werte (fff/ffffff) bekommen '#', Namensfarben (aqua) bleiben roh.
-    Original (AHK/GDI) akzeptiert beides; Tk unterscheidet."""
+    """Hex values (fff/ffffff) get a '#', named colors (aqua) stay raw.
+    Original (AHK/GDI) accepts both; Tk distinguishes."""
     if color and _HEX_RE.match(color):
         return "#" + color
     return color or "#FFFFFF"
@@ -116,11 +116,11 @@ class OverlayUI:
 
     # ------------------------------------------------------------------
     def request_redraw(self):
-        """Redraws entkoppeln: mehrere Events -> genau ein Neuaufbau.
+        """Decouple redraws: multiple events -> exactly one rebuild.
 
-        Nötig, weil wiederholtes Destroy/Rebuild eines override-redirect-
-        Fensters unter KWin dazu führt, dass der Compositor den Inhalt
-        nicht mehr aktualisiert (Fenster bleibt schwarz)."""
+        Needed because repeated destroy/rebuild of an override-redirect
+        window under KWin causes the compositor to stop updating the content
+        (window stays black)."""
         if self._redraw_job is None:
             self._redraw_job = self.root.after_idle(self._do_redraw)
 
@@ -173,7 +173,7 @@ class OverlayUI:
             self._apply_fade(False)
         self.win.update_idletasks()
         self._place_window(keep=True)
-        # Remap erzwingt einen vollständigen Repaint (KWin-Workaround, s.o.)
+        # Remap forces a full repaint (KWin workaround, see above)
         if self.visible and not self.faded and self.win.winfo_ismapped():
             self.win.withdraw()
             self.win.deiconify()
@@ -258,7 +258,7 @@ class OverlayUI:
         return text.strip(), color
 
     # ------------------------------------------------------------------
-    # Buttons mit Halten-Erkennung (1 s wie im Original)
+    # Buttons with hold detection (1 s like in the original)
     def _button_press(self, cmd, hold_cmd):
         self._cancel_hold()
         if hold_cmd:
@@ -318,7 +318,7 @@ class OverlayUI:
             self._drag = None
 
     def _primary_monitor(self):
-        """Geometrie des Primärmonitors (xrandr), sonst Tk-Gesamtfläche."""
+        """Geometry of the primary monitor (xrandr), otherwise Tk total area."""
         import subprocess
         try:
             out = subprocess.run(["xrandr"], capture_output=True, text=True,
@@ -390,7 +390,7 @@ class OverlayUI:
         return x <= px <= x + w and y <= py <= y + h
 
     # ------------------------------------------------------------------
-    # Log-Anbindung
+    # Log connection
     def enqueue_lines(self, lines):
         self.log_queue.put(lines)
 
@@ -429,7 +429,7 @@ class OverlayUI:
                 pass
 
     # ------------------------------------------------------------------
-    # Layout-Hints (Leveltracker_Hints)
+    # Layout hints (Leveltracker_Hints)
     def toggle_hint(self, key=None):
         if self.hint_window is not None:
             self.hint_window.destroy()
@@ -496,29 +496,29 @@ class OverlayUI:
 
     def _show_help(self):
         self.show_message(
-            "click < / > : Seite zurück/vor\n"
-            "> gedrückt halten: Schnellvorlauf zur aktuellen Zone\n"
-            "< gedrückt halten: Guide-Reset\n"
-            "Rechtsklick: Menü", "white")
+            "click < / > : page back/forward\n"
+            "hold >: fast-forward to the current zone\n"
+            "hold <: guide reset\n"
+            "right-click: menu", "white")
 
     # ------------------------------------------------------------------
-    # Menü + Dialoge
+    # Menu + dialogs
     def _build_menu(self):
         m = tk.Menu(self.win, tearoff=0)
-        m.add_command(label="PoB / Guide aus Zwischenablage importieren",
+        m.add_command(label="Import PoB / guide from clipboard",
                       command=self.import_clipboard)
-        m.add_command(label="Gem-Kaufliste kopieren", command=self.copy_gem_string)
-        m.add_command(label="Gem-Bezugsquellen …", command=self.show_gem_sources)
+        m.add_command(label="Copy gem buy list", command=self.copy_gem_string)
+        m.add_command(label="Gem sources …", command=self.show_gem_sources)
         m.add_separator()
-        m.add_command(label="PoB-Skilltree anzeigen", command=self.show_pob_tree)
-        m.add_command(label="Skilltree-Bilder …", command=self.show_tree_images)
-        m.add_command(label="Zonen-Layout (Hint)", command=self.toggle_hint)
+        m.add_command(label="Show PoB skill tree", command=self.show_pob_tree)
+        m.add_command(label="Skill tree images …", command=self.show_tree_images)
+        m.add_command(label="Zone layout (hint)", command=self.toggle_hint)
         m.add_separator()
-        m.add_command(label="Einstellungen …", command=self.show_settings)
-        m.add_command(label="Guide auf Standard zurücksetzen",
+        m.add_command(label="Settings …", command=self.show_settings)
+        m.add_command(label="Reset guide to default",
                       command=self.reset_default_guide)
         m.add_separator()
-        m.add_command(label="Beenden", command=self.root.destroy)
+        m.add_command(label="Quit", command=self.root.destroy)
         return m
 
     def _popup_menu(self, event):
@@ -528,36 +528,36 @@ class OverlayUI:
         try:
             text = self.root.clipboard_get()
         except tk.TclError:
-            self.show_message("Zwischenablage leer", "red")
+            self.show_message("Clipboard empty", "red")
             return
         try:
             result = pob.import_from_clipboard_text(text, self.settings.profile, self.db)
         except Exception as exc:
-            self.show_message(f"Import fehlgeschlagen:\n{exc}", "red")
+            self.show_message(f"Import failed:\n{exc}", "red")
             return
         if result is None:
-            self.show_message("Kein gültiger PoB-Code / Guide", "red")
+            self.show_message("No valid PoB code / guide", "red")
             return
         self.settings.load()
         self.engine.progress = 0
         config.guide_ini(self.settings.profile).set("progress", "pages", 0)
         self.engine.load()
         self.engine.refresh(True)
-        self.show_message("Import erfolgreich", "lime")
+        self.show_message("Import successful", "lime")
 
     def copy_gem_string(self):
         eng = self.engine
         if not eng.search_strings:
             eng.build_strings()
         if not eng.search_strings:
-            self.show_message("keine Kaufliste auf dieser Seite", "red")
+            self.show_message("no buy list on this page", "red")
             return
         self.root.clipboard_clear()
         self.root.clipboard_append(eng.search_strings[0])
-        self.show_message("Suchstring kopiert:\nim Kauffenster Strg+F, Strg+V", "lime")
+        self.show_message("Search string copied:\nCtrl+F, Ctrl+V in the buy window", "lime")
 
     def reset_default_guide(self):
-        if messagebox.askyesno("Exile Leveling", "Standard-Guide laden und Fortschritt zurücksetzen?"):
+        if messagebox.askyesno("Exile Leveling", "Load default guide and reset progress?"):
             guide_mod.write_default_guide(self.settings.profile)
             self.settings.load()
             self.engine.progress = 0
@@ -588,14 +588,14 @@ class OverlayUI:
             regex = regex.split(": ", 1)[1]
         self.root.clipboard_clear()
         self.root.clipboard_append(f'"{regex[:248]}"')
-        self.show_message("kopiert (Strg+F im Stash)", "lime")
+        self.show_message("copied (Ctrl+F in stash)", "lime")
 
-    # ---- Gem-Bezugsquellen (Leveltracker_GemPickups) ----
+    # ---- Gem sources (Leveltracker_GemPickups) ----
     def show_gem_sources(self):
         s = self.settings
         gems = [g for g in self.engine.gems_initial if "quicksilver" not in g]
         if not gems:
-            self.show_message("kein PoB importiert", "red")
+            self.show_message("no PoB imported", "red")
             return
         cls = str(s.pob_class()).lower()
         top = tk.Toplevel(self.win)
@@ -645,13 +645,13 @@ class OverlayUI:
             self.engine.refresh(True)
             top.destroy()
 
-        tk.Button(top, text="speichern", command=save).pack(pady=4)
+        tk.Button(top, text="save", command=save).pack(pady=4)
 
-    # ---- Settings-Dialog ----
+    # ---- Settings dialog ----
     def show_settings(self):
         s = self.settings
         top = tk.Toplevel(self.win)
-        top.title("leveling tracker – Einstellungen")
+        top.title("leveling tracker – settings")
         top.attributes("-topmost", True)
         entries = {}
 
@@ -668,12 +668,12 @@ class OverlayUI:
             tk.Entry(row, textvariable=var, width=14).pack(side="left")
             entries[(section, key)] = var
 
-        add_entry("Charakter", "active character", "config", s.character)
-        add_check("League-Start (Gem-Hinweise, Quicksilver …)", "leaguestart", "info",
+        add_entry("Character", "active character", "config", s.character)
+        add_check("League start (gem hints, quicksilver …)", "leaguestart", "info",
                   s.info["leaguestart"])
-        add_check("optionale Schritte anzeigen", "optionals", "info", s.info["optionals"])
-        add_check("Gem-Hinweise (take/buy)", "gems", "info", s.info["gems"])
-        add_check("alle Quest-Zeilen behalten (gems_all)", "gems_all", "info",
+        add_check("show optional steps", "optionals", "info", s.info["optionals"])
+        add_check("gem hints (take/buy)", "gems", "info", s.info["gems"])
+        add_check("keep all quest lines (gems_all)", "gems_all", "info",
                   s.info["gems_all"])
         row = tk.Frame(top)
         row.pack(anchor="w")
@@ -681,17 +681,17 @@ class OverlayUI:
         bandit_var = tk.StringVar(value=s.info["bandit"])
         for b in lang.BANDITS:
             tk.Radiobutton(row, text=b, value=b, variable=bandit_var).pack(side="left")
-        add_check("Timer aktivieren", "enable timer", "settings", s.timer)
-        add_check("Timer im Hideout pausieren", "hideout pause", "settings", s.pausetimer)
-        add_check("Ausblenden (Fade)", "enable fading", "settings", s.fade)
-        add_entry("Fade-Zeit (ms)", "fade-time", "settings", s.fadetime)
-        add_check("bei Hover einblenden", "show on hover", "settings", s.fade_hover)
-        add_check("Level-Empfehlungen anzeigen", "enable level recommendations",
+        add_check("enable timer", "enable timer", "settings", s.timer)
+        add_check("pause timer in hideout", "hideout pause", "settings", s.pausetimer)
+        add_check("fade out", "enable fading", "settings", s.fade)
+        add_entry("fade time (ms)", "fade-time", "settings", s.fadetime)
+        add_check("show on hover", "show on hover", "settings", s.fade_hover)
+        add_check("show level recommendations", "enable level recommendations",
                   "settings", s.recommend)
-        add_check("Charakter automatisch erkennen (Twilight Strand)", "autotrack",
+        add_check("auto-detect character (Twilight Strand)", "autotrack",
                   "settings", s.autotrack)
-        add_entry("Schriftgröße", "font-size", "settings", s.fSize)
-        add_entry("Transparenz (0-5)", "transparency", "settings", s.trans)
+        add_entry("font size", "font-size", "settings", s.fSize)
+        add_entry("transparency (0-5)", "transparency", "settings", s.trans)
 
         def save():
             tini = config.tracker_ini()
@@ -717,9 +717,9 @@ class OverlayUI:
             self.engine.refresh(True)
             top.destroy()
 
-        tk.Button(top, text="speichern", command=save).pack(pady=4)
+        tk.Button(top, text="save", command=save).pack(pady=4)
 
-    # ---- Skilltree-Bilder (Leveltracker_Skilltree, ohne Windows-Snipping) ----
+    # ---- Skill tree images (Leveltracker_Skilltree, without Windows snipping) ----
     def show_tree_images(self):
         import glob
         import os
@@ -741,8 +741,8 @@ class OverlayUI:
         def show(idx):
             if not files:
                 caption.configure(
-                    text="keine Bilder – über 'hinzufügen' Screenshots ablegen\n"
-                         f"(Ordner: {folder}, Benennung: [01] Beschreibung.png)")
+                    text="no images – add screenshots via 'add'\n"
+                         f"(folder: {folder}, naming: [01] description.png)")
                 return
             state["idx"] = idx % len(files)
             path = files[state["idx"]]
@@ -765,7 +765,7 @@ class OverlayUI:
 
         def add_image():
             path = filedialog.askopenfilename(
-                filetypes=[("Bilder", "*.png *.jpg *.jpeg *.bmp")])
+                filetypes=[("Images", "*.png *.jpg *.jpeg *.bmp")])
             if not path:
                 return
             idx = len(files) + 1
@@ -774,10 +774,10 @@ class OverlayUI:
             files.append(dest)
             show(len(files) - 1)
 
-        tk.Button(nav, text="hinzufügen …", command=add_image).pack(side="left")
+        tk.Button(nav, text="add …", command=add_image).pack(side="left")
         show(0)
 
-    # ---- PoB-Tree-Schematic (Leveltracker_PobSkilltree) ----
+    # ---- PoB tree schematic (Leveltracker_PobSkilltree) ----
     def show_pob_tree(self):
         if self.tree_window is not None:
             try:
@@ -789,7 +789,7 @@ class OverlayUI:
         s = self.settings
         trees = s.pob.get("trees") or []
         if not trees:
-            self.show_message("kein PoB-Tree importiert", "red")
+            self.show_message("no PoB tree imported", "red")
             return
         top = tk.Toplevel(self.win)
         top.overrideredirect(True)
@@ -847,7 +847,7 @@ class OverlayUI:
             tree_info = trees[active - 1]
             tree_db = self.db.load_tree(tree_info["version"])
             if not tree_db:
-                self.show_message("tree-Version nicht unterstützt", "red")
+                self.show_message("tree version not supported", "red")
                 return
             allocated = [str(n) for n in tree_info["nodes"]]
             prev_nodes = [str(n) for n in trees[active - 2]["nodes"]] \
@@ -908,7 +908,7 @@ class OverlayUI:
                     return "keystone"
                 return "normal"
 
-            # Verbindungen
+            # Connections
             drawn = set()
             for outer, node_set in ((1, prev_nodes), (2, allocated)):
                 for node in node_set:
@@ -997,7 +997,7 @@ class OverlayUI:
         top.update_idletasks()
         sw = self.root.winfo_screenwidth()
         top.geometry(f"+{sw // 2 - top.winfo_reqwidth() // 2}+60")
-        # Fenster verschiebbar
+        # Window draggable
         top.bind("<ButtonPress-1>", self._drag_start_tree)
         top.bind("<B1-Motion>", self._drag_move_tree)
 

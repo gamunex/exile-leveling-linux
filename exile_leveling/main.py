@@ -1,4 +1,4 @@
-"""Einstiegspunkt: Client.txt finden, INIs initialisieren, Overlay starten."""
+"""Entry point: find Client.txt, initialize INIs, start the overlay."""
 
 import argparse
 import os
@@ -31,7 +31,7 @@ def find_client_txt(explicit=None):
         p = Path(cand).expanduser()
         if p.exists():
             return p
-    # Steam-Libraries aus libraryfolders.vdf durchsuchen
+    # search Steam libraries from libraryfolders.vdf
     for vdf in [Path("~/.local/share/Steam/steamapps/libraryfolders.vdf").expanduser(),
                 Path("~/.steam/steam/steamapps/libraryfolders.vdf").expanduser()]:
         if not vdf.exists():
@@ -49,13 +49,13 @@ def find_client_txt(explicit=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Exile Leveling – Act-Tracker aus Lailloken/Exile-UI als Linux-Port")
-    parser.add_argument("--client", help="Pfad zur Client.txt")
+        description="Exile Leveling - Act tracker from Lailloken/Exile-UI as a Linux port")
+    parser.add_argument("--client", help="path to Client.txt")
     parser.add_argument("--profile", default=None,
-                        help="Guide-Slot (leer = Slot 1, sonst 2-9)")
+                        help="guide slot (empty = slot 1, otherwise 2-9)")
     args = parser.parse_args(argv)
 
-    os.chdir(Path(__file__).resolve().parent.parent)  # ini/, exports/ neben dem Paket
+    os.chdir(Path(__file__).resolve().parent.parent)  # ini/, exports/ next to the package
 
     client = find_client_txt(args.client)
     if client is None:
@@ -63,11 +63,11 @@ def main(argv=None):
         tk_root = Tk()
         tk_root.withdraw()
         chosen = filedialog.askopenfilename(
-            title="Client.txt auswählen",
-            filetypes=[("Client.txt", "Client.txt"), ("alle Dateien", "*")])
+            title="Select Client.txt",
+            filetypes=[("Client.txt", "Client.txt"), ("all files", "*")])
         tk_root.destroy()
         if not chosen:
-            print("Keine Client.txt gefunden. Mit --client PFAD starten.", file=sys.stderr)
+            print("No Client.txt found. Start with --client PATH.", file=sys.stderr)
             return 1
         client = Path(chosen)
     config.config_ini().set("settings", "client path", str(client))
@@ -76,7 +76,7 @@ def main(argv=None):
         config.tracker_ini().set("settings", "profile", args.profile)
 
     settings = Settings()
-    # Erststart: Default-Guide in die INI schreiben
+    # first start: write the default guide into the INI
     if not config.guide_ini(settings.profile).get("guide", "act1"):
         write_default_guide(settings.profile)
 
@@ -93,7 +93,7 @@ def main(argv=None):
     engine.refresh(True)
     watcher.start()
 
-    print(f"Exile Leveling läuft. Client.txt: {client}")
+    print(f"Exile Leveling running. Client.txt: {client}")
     print(f"Zone: {engine.log.areaID or '-'}  Level: {engine.log.level or '-'}")
     try:
         ui.run()

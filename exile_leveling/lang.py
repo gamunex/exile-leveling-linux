@@ -1,6 +1,6 @@
-"""Sprachkonstanten, 1:1 aus Exile-UI data/english/UI.txt bzw. client.txt.
+"""Language constants, 1:1 from Exile-UI data/english/UI.txt and client.txt.
 
-Die Guide-Logik vergleicht gegen diese Strings (wie Lang_Trans im Original).
+The guide logic compares against these strings (like Lang_Trans in the original).
 """
 
 # UI.txt
@@ -23,12 +23,12 @@ FORMAT_TWINK = "twinkrun:"                   # lvltracker_format_twink
 GLOBAL_COLON = ":"                           # global_colon
 GLOBAL_ACT = "act"
 
-# client.txt (Log-Pattern)
+# client.txt (log pattern)
 LOG_LEVEL = "is now level"                   # log_level
 LOG_ACT = "act"                              # log_act
 SYSTEM_PARENTHESIS = ("(", ")")              # system_parenthesis "(#)"
 
-# Quest-Namen (client.txt)
+# quest names (client.txt)
 QUEST_LILLY = "lilly"
 QUEST_TARKLEIGH = "tarkleigh"
 QUEST_FIXTURE = "a fixture of fate"
@@ -36,13 +36,13 @@ QUEST_MERCY = "mercy mission"
 QUEST_FALLEN = "fallen from grace"
 QUEST_BREAKING = "breaking some eggs"
 
-# Aktnamen wie vars.leveltracker.acts (PoE1): "a1".."a10", 11 = "epilogue"
+# act names like vars.leveltracker.acts (PoE1): "a1".."a10", 11 = "epilogue"
 ACTS = [FORMAT_ACT + str(i) for i in range(1, 11)] + [FORMAT_EPILOGUE]
 ACTS_DICT = {i + 1: name for i, name in enumerate(ACTS)}
 
 BANDITS = ["none", "alira", "kraityn", "oak"]
 
-# Starter-Gems je Klasse (Init_leveltracker)
+# starter gems per class (Init_leveltracker)
 STARTER_GEMS = {
     "witch": ["fireball", "arcane surge"],
     "shadow": ["viper strike", "chance to poison"],

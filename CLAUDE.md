@@ -1,61 +1,61 @@
-# Exile Leveling (Linux-Port des Exile-UI Act-Trackers) — Projektkontext
+# Exile Leveling (Linux port of the Exile-UI Act Tracker) — project context
 
-## Was das ist
-1:1-Port des **Act-Trackers** (Leveling-Tracker) aus
-https://github.com/Lailloken/Exile-UI (AutoHotkey, Windows-only, MIT) nach
-Python/Tkinter für Linux (CachyOS, PoE1 via Steam/Proton). Vorgabe des Users:
-exakt dieselben Logiken wie im Original, nur die Leveling-Teile, kein AHK.
-Das frühere Projekt auf Basis des exile-leveling-Exports wurde komplett ersetzt.
+## What this is
+1:1 port of the **Act Tracker** (Leveling Tracker) from
+https://github.com/Lailloken/Exile-UI (AutoHotkey, Windows-only, MIT) to
+Python/Tkinter for Linux (CachyOS, PoE1 via Steam/Proton). User's requirement:
+exactly the same logic as the original, only the leveling parts, no AHK.
+The earlier project based on the exile-leveling export was replaced entirely.
 
-Referenz-Quellcode liegt NICHT im Repo; bei Logikfragen das Original klonen:
-`modules/leveling tracker.ahk` (3618 Z.), `modules/client log.ahk`,
+Reference source code is NOT in the repo; for logic questions clone the
+original: `modules/leveling tracker.ahk` (3618 lines), `modules/client log.ahk`,
 `DB_Load("leveltracker")` in `modules/_functions.ahk`.
 
-## Architektur (Python-Modul = AHK-Gegenstück)
-- `exile_leveling/guide.py` — `GuideEngine`: Leveltracker_Load (inkl. Gem-
-  Reward/Vendor-Injektion "take:"/"buy gem:"), condition1() (league-start/
-  bandit, 1-BASIERT wie AHK!), refresh()=Leveltracker_Progress (group1,
-  target_area), advance/back/fast_forward (Halten=1s), Experience-Formel,
-  Timer (Act-Splits, CSV). AHK-Objekte iterieren alphabetisch → im Port
-  `sorted()` an denselben Stellen.
-- `exile_leveling/logwatch.py` — Client.txt-Polling (kein inotify wegen
-  Proton), Truncation-Reset. Events: `Generating level L area "ID" seed`,
-  Login (`connected to`+`.login.`), Level-Up (`is now level`), autotrack.
-- `exile_leveling/markup.py` — Leveltracker_PageDraw-Parsing: Tokens,
-  Farbregeln (FEC076 Area, FF8111 kill, FFDB1F <quest>, Lime (quest:),
-  569777 lab/trial, CC99FF nach arena/in-out2, Aqua Layout-Hints),
-  optional:/leaguestart:/twinkrun:-Filter mit Hint-Vererbung.
-- `exile_leveling/pob.py` — PoB-Import (Base64+zlib, ElementTree), Trees/
-  Masteries/Skillsets, pobb.in.
-- `exile_leveling/ui.py` — Tkinter-Overlay + Dialoge + PoB-Tree-Canvas.
-  WICHTIG (KWin-Bug): mehrfaches Destroy/Rebuild eines override-redirect-
-  Fensters macht es schwarz → Redraws via `request_redraw()` (after_idle-
-  Debounce) + withdraw/deiconify-Remap nach jedem Rebuild. Nicht entfernen!
-- `exile_leveling/db.py` — areas/gems/Tree-JSONs (aus Exile-UI gebündelt,
-  Keys bereits lowercase; `groups` ist Liste, Index = group-1).
-- `exile_leveling/config.py` — INI-Format kompatibel zum Original
+## Architecture (Python module = AHK counterpart)
+- `exile_leveling/guide.py` — `GuideEngine`: Leveltracker_Load (incl. gem
+  reward/vendor injection "take:"/"buy gem:"), condition1() (league-start/
+  bandit, 1-BASED like AHK!), refresh()=Leveltracker_Progress (group1,
+  target_area), advance/back/fast_forward (hold=1s), experience formula,
+  timer (act splits, CSV). AHK objects iterate alphabetically → in the port
+  `sorted()` at the same places.
+- `exile_leveling/logwatch.py` — Client.txt polling (no inotify because of
+  Proton), truncation reset. Events: `Generating level L area "ID" seed`,
+  login (`connected to`+`.login.`), level-up (`is now level`), autotrack.
+- `exile_leveling/markup.py` — Leveltracker_PageDraw parsing: tokens,
+  color rules (FEC076 area, FF8111 kill, FFDB1F <quest>, Lime (quest:),
+  569777 lab/trial, CC99FF after arena/in-out2, Aqua layout hints),
+  optional:/leaguestart:/twinkrun: filters with hint inheritance.
+- `exile_leveling/pob.py` — PoB import (Base64+zlib, ElementTree), trees/
+  masteries/skillsets, pobb.in.
+- `exile_leveling/ui.py` — Tkinter overlay + dialogs + PoB tree canvas.
+  IMPORTANT (KWin bug): repeatedly destroying/rebuilding an override-redirect
+  window turns it black → redraws via `request_redraw()` (after_idle
+  debounce) + withdraw/deiconify remap after every rebuild. Do not remove!
+- `exile_leveling/db.py` — areas/gems/tree JSONs (bundled from Exile-UI,
+  keys already lowercase; `groups` is a list, index = group-1).
+- `exile_leveling/config.py` — INI format compatible with the original
   (`ini/leveling tracker.ini`, `ini/leveling guide<slot>.ini`).
-- Default-Guide + Assets: `exile_leveling/data|img` (MIT aus Exile-UI).
+- Default guide + assets: `exile_leveling/data|img` (MIT from Exile-UI).
 
-## Getestet (Stand Juli 2026)
-- Headless-Engine-Test: Auto-Advance, Fast-Forward, Conditions, XP-Formel,
-  PoB-Import mit take:/buy-gem-Injektion (Testskript im Session-Scratchpad,
-  nicht im Repo).
-- UI live auf X11/KWin verifiziert (Screenshots): Guide-Panel, Controls,
-  Auto-Advance über simulierte Client.txt, PoB-Tree-Canvas.
+## Tested (as of July 2026)
+- Headless engine test: auto-advance, fast-forward, conditions, XP formula,
+  PoB import with take:/buy-gem injection (test script in the session
+  scratchpad, not in the repo).
+- UI verified live on X11/KWin (screenshots): guide panel, controls,
+  auto-advance via simulated Client.txt, PoB tree canvas.
 
-## Bewusste Abweichungen vom Original (Linux)
-- Kein SendInput ins Spiel → Suchstrings nur in Zwischenablage.
-- Keine globalen Hotkeys (F3/F4) → Maus am Overlay; Menü per Rechtsklick.
-- Snipping-Tool für Tree-Bilder → Dateiauswahl (`img/skill-tree/[NN] name.png`).
-- Multi-Monitor: Platzierung über xrandr-Primärmonitor (`_primary_monitor`).
+## Intentional deviations from the original (Linux)
+- No SendInput to the game → search strings go to the clipboard only.
+- No global hotkeys (F3/F4) → mouse on the overlay; menu via right-click.
+- Snipping tool for tree images → file picker (`img/skill-tree/[NN] name.png`).
+- Multi-monitor: placement via xrandr primary monitor (`_primary_monitor`).
 
-## Offene Punkte / mögliche nächste Schritte
-- Guide-Editor-GUI (Original hat In-App-Editor; aktuell: JSON-Import).
-- Wayland: getestet ist X11; unter Wayland ggf. Fenster-Regel für topmost.
-- PoE2-Pfade des Originals wurden bewusst NICHT portiert.
+## Open items / possible next steps
+- Guide editor GUI (the original has an in-app editor; currently: JSON import).
+- Wayland: X11 is tested; on Wayland a window rule for topmost may be needed.
+- The original's PoE2 paths were deliberately NOT ported.
 
-## Umgebung
-- CachyOS, Multi-Monitor (primär 2560x1440+1440+537 + Portrait links).
+## Environment
+- CachyOS, multi-monitor (primary 2560x1440+1440+537 + portrait on the left).
 - Dependencies: tk, python-pillow. Start: `./start.sh`.
-- Kommunikation auf Deutsch, knapp.
+- Communication with the user: German, concise.

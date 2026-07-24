@@ -1,7 +1,7 @@
-# Persönliche Route (nicht ins Repo)
+# Personal route (not in the repo)
 my_route.json
 
-# Distributionsarchiv
+# Distribution archive
 *.zip
 
 # Python
@@ -13,8 +13,8 @@ __pycache__/
 .venv/
 *.egg-info/
 
-# Laufzeit-Zustand (Einstellungen, Fortschritt, Exporte, eigene Tree-Bilder)
-# .example-Vorlagen bleiben getrackt, echte Laufzeitdateien nicht.
+# Runtime state (settings, progress, exports, custom tree images)
+# .example templates stay tracked, actual runtime files do not.
 ini/*
 !ini/*.example
 exports/

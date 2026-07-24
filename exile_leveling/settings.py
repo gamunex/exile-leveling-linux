@@ -1,4 +1,4 @@
-"""Port von Init_leveltracker() (Settings + Guide-Info + PoB-Daten aus INIs)."""
+"""Port of Init_leveltracker() (settings + guide info + PoB data from INIs)."""
 
 import json
 
@@ -33,7 +33,7 @@ class Settings:
         self.xCoord = get("x-coordinate", "")
         self.yCoord = get("y-coordinate", "")
 
-        # aktuelle Run-Zeiten ("current run<profile>")
+        # current run times ("current run<profile>")
         run = config.tracker_ini().section("current run" + self.profile)
         self.run_name = run.get("name", "")
         self.run_time = int(run.get("time") or 0)
@@ -43,7 +43,7 @@ class Settings:
             if not config.blank(v):
                 self.run_acts[i] = int(v)
 
-        # Guide-Info + PoB (leveling guide<profile>.ini)
+        # guide info + PoB (leveling guide<profile>.ini)
         gini = config.guide_ini(self.profile)
         info = gini.section("info")
         self.info = {
@@ -56,7 +56,7 @@ class Settings:
         }
         if self.info["bandit"] == "eramir":
             self.info["bandit"] = "none"
-        # league-start erzwingt Gem-Hinweise
+        # league-start forces gem hints
         self.info["gems"] = 1 if self.info["leaguestart"] else int(
             info.get("gems") if not config.blank(info.get("gems", "")) else 1)
         self.info["gems_all"] = int(info.get("gems_all") or 0)
@@ -76,12 +76,12 @@ class Settings:
         if self.pob and "active tree" not in self.pob:
             self.pob["active tree"] = 1
 
-        # Geartracker-Listen (nur Anzeige der Gems fürs Einkaufen)
+        # gear tracker lists (only display of gems for shopping)
         self.gear = sorted(
             list(gini.section_keys("Tracker - Gear")) +
             list(gini.section_keys("Tracker - Gems")))
 
-    # ---- Schreiben ----
+    # ---- writing ----
     def save_setting(self, key, value):
         ini = config.tracker_ini()
         ini.set("settings", key, value)

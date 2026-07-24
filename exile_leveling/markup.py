@@ -1,8 +1,8 @@
-"""Port des Markup-Parsings aus Leveltracker_PageDraw().
+"""Port of the markup parsing from Leveltracker_PageDraw().
 
-Wandelt die Zeilen der aktuellen Guide-Seite in eine Render-Struktur um:
-je Zeile ein Dict mit bullet-Typ und Segmenten (Bild oder farbiger Text).
-Die Farb-/Filterregeln entsprechen exakt dem Original.
+Converts the lines of the current guide page into a render structure:
+one dict per line with bullet type and segments (image or colored text).
+The color/filter rules match the original exactly.
 """
 
 import re
@@ -13,7 +13,7 @@ PUNCT_NEXT = ",.:)"
 
 
 def load_hint_keys(img_dir):
-    """vars.leveltracker.hints: Dateinamen der Layout-JPGs (mit Leerzeichen)."""
+    """vars.leveltracker.hints: filenames of the layout JPGs (with spaces)."""
     hints = {}
     hint_dir = img_dir / "leveling tracker" / "hints"
     if hint_dir.exists():
@@ -23,14 +23,14 @@ def load_hint_keys(img_dir):
 
 
 def render_page(engine, db, settings, hints, preview_lines=None):
-    """Gibt (lines, buy_present) zurück; befüllt engine.gem_list/item_list."""
+    """Returns (lines, buy_present); populates engine.gem_list/item_list."""
     group1 = preview_lines if preview_lines is not None else engine.group1
     preview = preview_lines is not None
     log = engine.log
     info = settings.info
 
     def line_filtered(index_raw):
-        """optional/league/twink-Filter inkl. Vererbung auf folgende Hint-Zeilen."""
+        """optional/league/twink filter incl. inheritance to following hint lines."""
         step = group1[index_raw]
         trace = 0
         while index_raw - trace >= 0 and "(hint)_" in group1[index_raw - trace]:
@@ -47,7 +47,7 @@ def render_page(engine, db, settings, hints, preview_lines=None):
             return True
         return False
 
-    # Bullets nur, wenn mehr als eine sichtbare Nicht-Hint-Zeile
+    # Bullets only if more than one visible non-hint line
     bullets = 0
     for i, step in enumerate(group1):
         if not preview and line_filtered(i):
@@ -108,7 +108,7 @@ def render_page(engine, db, settings, hints, preview_lines=None):
             else:
                 text_parts.append(tok)
 
-        # Kauf-Listen ("buy gem:"/"buy item:") einsammeln statt anzeigen
+        # Collect buy lists ("buy gem:"/"buy item:") instead of displaying them
         if "buy gem:" in line or "buy item:" in line:
             add = line[line.find(":") + 2:]
             if "(" in add:

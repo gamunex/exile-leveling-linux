@@ -1,17 +1,17 @@
-# Exile Leveling — Act-Tracker für Linux
+# Exile Leveling — Act Tracker for Linux
 
-Linux-Port des **Act-Trackers (Leveling-Tracker)** aus
-[Lailloken/Exile-UI](https://github.com/Lailloken/Exile-UI) (MIT-Lizenz).
-Das Original ist AutoHotkey und Windows-only — dieses Projekt implementiert
-exakt dieselben Logiken in Python/Tkinter, ohne AutoHotkey, ohne OCR, ohne
-Eingriff ins Spiel. Es liest nur PoEs `Client.txt` und zeichnet ein Overlay.
+Linux port of the **Act Tracker (Leveling Tracker)** from
+[Lailloken/Exile-UI](https://github.com/Lailloken/Exile-UI) (MIT licensed).
+The original is AutoHotkey and Windows-only — this project implements the exact
+same logic in Python/Tkinter, without AutoHotkey, without OCR, and without
+interfering with the game. It only reads PoE's `Client.txt` and draws an overlay.
 
-Nur PoE 1 wird unterstützt (Steam/Proton).
+Only PoE 1 is supported (Steam/Proton).
 
 ## Installation
 
-Voraussetzungen: **Python 3**, **Tk** und **Pillow**. Kein AutoHotkey, kein
-OCR, keine weiteren Python-Pakete (nur Standardbibliothek + Pillow).
+Requirements: **Python 3**, **Tk**, and **Pillow**. No AutoHotkey, no OCR, no
+other Python packages (standard library + Pillow only).
 
 ```bash
 # Arch / CachyOS
@@ -24,7 +24,7 @@ sudo apt install python3-tk python3-pil
 sudo dnf install python3-tkinter python3-pillow
 ```
 
-Danach klonen und starten:
+Then clone and run:
 
 ```bash
 git clone https://github.com/gamunex/exile-leveling-linux.git
@@ -32,69 +32,71 @@ cd exile-leveling-linux
 ./start.sh
 ```
 
-Getestet unter X11/KWin (CachyOS). Always-on-top funktioniert zuverlässig,
-wenn PoE im Fenster-/Borderless-Modus läuft (siehe Grenzen unten).
+Tested on X11/KWin (CachyOS). Always-on-top works reliably when PoE runs in
+windowed/borderless mode (see Limitations below).
 
 ## Start
 
 ```bash
-./start.sh                # findet Client.txt automatisch (Steam-Standardpfade)
-./start.sh --client /pfad/zu/Client.txt
+./start.sh                # finds Client.txt automatically (Steam default paths)
+./start.sh --client /path/to/Client.txt
 ```
 
-## Was es kann (1:1 aus Exile-UI portiert)
+## What it does (ported 1:1 from Exile-UI)
 
-- **Auto-Guide**: Der gebündelte Default-Leveling-Guide (Akt 1–10) springt
-  automatisch zur nächsten Seite, wenn du die Zielzone betrittst
-  (`Generating level … area "…"` in der Client.txt). 2 Sekunden Schonfrist
-  nach manuellem Blättern, exakt wie im Original.
-- **Bedienung**: `<` / `>` blättern. `>` **halten** = Schnellvorlauf bis zur
-  aktuellen Zone. `<` **halten** = Guide-Reset. Rechtsklick = Menü.
-  Overlay per Drag auf den äußeren Panels verschieben (Position wird gespeichert).
-- **PoB-Import**: PoB-Code oder pobb.in-Link in die Zwischenablage, dann
-  Menü → *importieren*. Der Guide zeigt danach Quest-Belohnungen
-  (`take: gem`) und Kauf-Gems (`buy gem`) passend zu Klasse und Build,
-  Bandit-Wahl wird übernommen.
-- **Gem-Bezugsquellen**: Pro Gem festlegen, in welchem Akt er gekauft wird
-  (oder skip) — wie das Gem-Pickups-Menü im Original.
-- **PoB-Skilltree-Overlay**: zeigt den aktuellen Tree-Schritt; grün = neu
-  zu skillen, weiß = bereits geskillt (voriger Tree), Masteries nummeriert.
-- **Zonen-Layout-Hints**: türkise Begriffe im Guide sind klickbar und zeigen
-  das Layout-Bild (z. B. "opposite corners" bei The Dweller).
-- **Act-Timer**: Splits pro Akt, Pause (auch automatisch im Hideout),
-  CSV-Export nach `exports/campaign runs.csv`. Klick auf den Aktnamen =
-  Pause, Rechtsklick halten = Run-Reset (nur in Twilight Strand/Town).
-- **XP-Anzeige**: Exakter Penalty-Rechner (inkl. Safezone `min | area | max`).
-- **Level-/Charakter-Tracking**: Level-Ups aus der Client.txt; optional
-  Auto-Erkennung neuer Charaktere in Twilight Strand (autotrack).
-- **Fade**: Overlay blendet nach x ms aus und bei Hover/Town wieder ein.
-- **Custom Guides**: Guide-JSON im Exile-UI-Format in die Zwischenablage →
-  importieren. Der Guide-Editor des Originals läuft im Browser nicht mit —
-  Format ist identisch, Seiten sind einfache JSON-Arrays
-  (`ini/leveling guide.ini`, Sektion `[Guide]`).
-- **Skilltree-Bilder**: eigene Screenshots als `img/skill-tree/[01] name.png`
-  ablegen (Menü → Skilltree-Bilder), ersetzt das Windows-Snipping-Tool.
+- **Auto guide**: The bundled default leveling guide (Act 1–10) jumps to the
+  next page automatically when you enter the target zone
+  (`Generating level … area "…"` in Client.txt). 2-second grace period after
+  paging manually, exactly like the original.
+- **Controls**: `<` / `>` page back/forward. **Hold** `>` = fast-forward to the
+  current zone. **Hold** `<` = reset guide. Right-click = menu. Drag the outer
+  panels to move the overlay (position is saved).
+- **PoB import**: Copy a PoB code or pobb.in link to the clipboard, then
+  Menu → *import*. The guide then shows quest rewards (`take: gem`) and
+  bought gems (`buy gem`) matching your class and build; the bandit choice is
+  applied.
+- **Gem sources**: Set per gem in which act it is bought (or skip) — like the
+  gem-pickups menu in the original.
+- **PoB skill-tree overlay**: shows the current tree step; green = newly
+  allocated, white = already allocated (previous tree), masteries numbered.
+- **Zone layout hints**: turquoise terms in the guide are clickable and show
+  the layout image (e.g. "opposite corners" for The Dweller).
+- **Act timer**: splits per act, pause (also automatic in the hideout), CSV
+  export to `exports/campaign runs.csv`. Click the act name = pause, hold
+  right-click = reset run (only in Twilight Strand/Town).
+- **XP display**: exact penalty calculator (including safezone
+  `min | area | max`).
+- **Level/character tracking**: level-ups from Client.txt; optional
+  auto-detection of new characters in Twilight Strand (autotrack).
+- **Fade**: overlay fades out after x ms and fades back in on hover/in town.
+- **Custom guides**: copy a guide JSON in Exile-UI format to the clipboard →
+  import. The original's guide editor does not run in the browser — the format
+  is identical, pages are simple JSON arrays
+  (`ini/leveling guide.ini`, section `[Guide]`).
+- **Skill-tree images**: place your own screenshots as
+  `img/skill-tree/[01] name.png` (Menu → Skill-tree images), replacing the
+  Windows Snipping Tool.
 
-## Dateien
+## Files
 
-- `exile_leveling/` — der Port (`guide.py` = Guide-Engine, `logwatch.py` =
-  Client.txt-Parser, `markup.py` = Guide-Markup, `pob.py` = PoB-Import,
-  `ui.py` = Tkinter-Overlay)
-- `exile_leveling/data|img` — Daten und Grafiken aus Exile-UI (MIT)
-- `ini/` — Einstellungen und Fortschritt, gleiche Struktur wie das Original
+- `exile_leveling/` — the port (`guide.py` = guide engine, `logwatch.py` =
+  Client.txt parser, `markup.py` = guide markup, `pob.py` = PoB import,
+  `ui.py` = Tkinter overlay)
+- `exile_leveling/data|img` — data and graphics from Exile-UI (MIT)
+- `ini/` — settings and progress, same structure as the original
   (`leveling tracker.ini`, `leveling guide.ini`)
 
-## Grenzen gegenüber dem Original
+## Limitations vs. the original
 
-- Kein Senden von Tasten ins Spiel: Suchstrings (Gem-Einkauf, Gear) werden
-  in die Zwischenablage kopiert → im Spiel `Strg+F`, `Strg+V`.
-- Keine globalen Hotkeys (F3/F4): Bedienung per Maus am Overlay.
-- Always-on-top über dem Spiel funktioniert zuverlässig, wenn PoE im
-  Fenster-/Borderless-Modus läuft (unter X11/KWin getestet).
+- No sending keystrokes to the game: search strings (gem shopping, gear) are
+  copied to the clipboard → in-game use `Ctrl+F`, `Ctrl+V`.
+- No global hotkeys (F3/F4): controlled via mouse on the overlay.
+- Always-on-top over the game works reliably when PoE runs in
+  windowed/borderless mode (tested on X11/KWin).
 
-## Lizenz
+## License
 
-MIT (siehe `LICENSE`). Dieses Projekt ist ein Port des Act-Trackers aus
-[Lailloken/Exile-UI](https://github.com/Lailloken/Exile-UI) (ebenfalls MIT);
-gebündelte Daten und Grafiken stammen von dort — Originalhinweis in
+MIT (see `LICENSE`). This project is a port of the Act Tracker from
+[Lailloken/Exile-UI](https://github.com/Lailloken/Exile-UI) (also MIT); bundled
+data and graphics originate from there — original notice in
 `LICENSE-Exile-UI.md`.
